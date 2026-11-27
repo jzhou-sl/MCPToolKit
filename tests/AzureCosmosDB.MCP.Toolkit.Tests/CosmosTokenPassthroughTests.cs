@@ -198,7 +198,7 @@ public class CosmosOnBehalfOfTests
     public void An_entra_caller_is_exchanged_and_needs_no_pasted_token() => WithOnBehalfOf(exchanged =>
     {
         var bearer = "entra." + Guid.NewGuid().ToString("N") + ".sig";
-        ArtifactStore.For(Caller("Bearer", bearer, cosmosHeader: "ignored"), Jane).Should().NotBeSameAs(ArtifactStore.Shared);
+        ArtifactStore.For(Caller("Bearer", bearer, cosmosHeader: "ignored"), Jane).Should().NotBeNull();
         exchanged.Should().Equal(bearer);
     });
 

@@ -193,13 +193,6 @@ public class ArtifactDbToolsMcpTests : IClassFixture<McpTestApplicationFactory>
     }
 
     [Fact]
-    public async Task Events_refuse_callers_without_a_level()
-    {
-        var response = await _client.GetAsync("/events");
-        ((int)response.StatusCode).Should().Be(403);
-    }
-
-    [Fact]
     public async Task Negotiate_refuses_callers_without_a_level()
     {
         var response = await _client.GetAsync("/events/negotiate");
@@ -209,54 +202,8 @@ public class ArtifactDbToolsMcpTests : IClassFixture<McpTestApplicationFactory>
 }
 
 [Collection("Environment variables")] // these tests set process-wide settings, so they run one at a time
-public class ArtifactEventsTests
+public class ArtifactNegotiateTests
 {
-    [Fact]
-    public async Task Subscribers_hear_published_collections_until_they_leave()
-    {
-        var events = new ArtifactEvents(() => throw new InvalidOperationException("no Cosmos in this test"));
-        using (var subscription = events.Subscribe(readChangeFeed: false))
-        {
-            events.Publish("ideas");
-            (await subscription.Reader.ReadAsync()).Should().Be("ideas");
-            events.SubscriberCount.Should().Be(1);
-        }
-        events.SubscriberCount.Should().Be(0);
-    }
-
-    [Fact]
-    public async Task Events_stream_changes_to_callers_with_a_level()
-    {
-        Environment.SetEnvironmentVariable("ARTIFACT_COSMOS_ACCESS", """[{"users":["u1"],"role":"view","containers":["docs"]}]""");
-        try
-        {
-            var context = new Microsoft.AspNetCore.Http.DefaultHttpContext
-            {
-                User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("oid", "u1")], "Bearer")),
-                RequestServices = new ServiceCollection().AddLogging().BuildServiceProvider(),
-            };
-            var body = new MemoryStream();
-            context.Response.Body = body;
-            using var cts = new CancellationTokenSource();
-            context.RequestAborted = cts.Token;
-
-            var handler = ArtifactEventsEndpoint.Handle(context);
-            for (var i = 0; i < 50 && ArtifactEvents.Shared.SubscriberCount == 0; i++) await Task.Delay(20);
-            ArtifactEvents.Shared.Publish("ideas");
-            for (var i = 0; i < 50 && !Encoding.UTF8.GetString(body.ToArray()).Contains("event: change"); i++) await Task.Delay(20);
-            cts.Cancel();
-            await handler;
-
-            context.Response.StatusCode.Should().Be(200);
-            context.Response.ContentType.Should().Be("text/event-stream");
-            Encoding.UTF8.GetString(body.ToArray()).Should().Contain("event: change\ndata: {\"collection\":\"ideas\"}");
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable("ARTIFACT_COSMOS_ACCESS", null);
-        }
-    }
-
     private sealed class FakePubSub(bool fail = false) : IArtifactPubSub
     {
         public List<string> Users { get; } = [];
@@ -318,23 +265,19 @@ public class ArtifactEventsTests
     });
 
     [Fact]
-    public Task Writes_are_published_to_web_pubsub_and_local_subscribers() => WithViewerLevel(new FakePubSub(), async () =>
+    public Task Writes_are_published_to_web_pubsub() => WithViewerLevel(new FakePubSub(), async () =>
     {
-        using var subscription = ArtifactEvents.Shared.Subscribe(readChangeFeed: false);
         await ArtifactDbTools.Changed("ideas/i1", Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
 
         ((FakePubSub)ArtifactPubSub.Shared!).Published.Should().Equal("ideas");
-        (await subscription.Reader.ReadAsync()).Should().Be("ideas");
     });
 
     [Fact]
     public Task A_failing_web_pubsub_doesnt_fail_the_write() => WithViewerLevel(new FakePubSub(fail: true), async () =>
     {
-        using var subscription = ArtifactEvents.Shared.Subscribe(readChangeFeed: false);
         var changed = () => ArtifactDbTools.Changed("ideas/i1", Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
 
         await changed.Should().NotThrowAsync();
-        (await subscription.Reader.ReadAsync()).Should().Be("ideas");
     });
 }
 

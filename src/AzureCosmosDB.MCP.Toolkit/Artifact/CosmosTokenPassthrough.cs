@@ -12,7 +12,7 @@
 //     COSMOS_ENDPOINT), and its upn, preferred_username,
 //     unique_name or email the caller's sign-in email, so updatedBy stays honest.
 //   - One CosmosClient per token (keyed by its SHA-256), dropped once the token expires: a client is expensive to make.
-//   - There is no fallback to the server's managed identity, which only reads the change feed for /events.
+//   - There is no fallback to the server's managed identity, which has no access to Cosmos DB.
 // The token is never logged.
 //
 // Claude Code without the app registration: a caller may send the Cosmos DB token itself as

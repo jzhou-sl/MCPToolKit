@@ -8,8 +8,7 @@
 // permission_denied; a missing, expired or someone else's token, or missing consent for on-behalf-of, with
 // unauthenticated.
 //
-// Every write tells the artifact's open pages which collection changed (Changed, below): through Web PubSub, and to
-// this instance's /events subscribers.
+// Every write tells the artifact's open pages which collection changed (Changed, below), through Web PubSub.
 //
 // Results: a snapshot is {id, path, exists, data?, version?, updatedAt?}; db_query returns {items: [snapshot]}.
 // Errors are tool results with isError and the text "<code>: <message>".
@@ -105,13 +104,11 @@ public sealed class ArtifactDbTools
         });
 
     /// <summary>After a write: tells every open page through Web PubSub (ArtifactPubSub.cs), whichever instance they
-    /// were served by, and this instance's /events subscribers (the local host, pages built without Web PubSub). Deletes
-    /// included, which the change feed doesn't report. The write has already succeeded, so a failure to tell anyone is
-    /// logged, never returned: pages catch up when they reconnect or the tab is shown again.</summary>
+    /// were served by. The write has already succeeded, so a failure to tell them is logged, never returned: pages
+    /// catch up when they reconnect or the tab is shown again.</summary>
     public static async Task Changed(string path, ILogger logger)
     {
         var collection = ArtifactPaths.Parent(path);
-        ArtifactEvents.Shared.Publish(collection);
         if (ArtifactPubSub.Shared is not { } pubsub) return;
         try
         {

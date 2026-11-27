@@ -10,7 +10,7 @@
 // The db tools reach Cosmos DB as the caller (For): for an Entra caller, a Cosmos DB token got on their behalf
 // (CosmosOnBehalfOf.cs); otherwise their own (CosmosTokenPassthrough.cs), the X-Cosmos-Token header or a bearer the
 // CosmosToken scheme has verified. So Cosmos DB's role assignments decide what they may do. Its refusals are
-// permission_denied (403) and unauthenticated (401). The server's managed identity (Shared) only reads the change feed.
+// permission_denied (403) and unauthenticated (401). The server's managed identity has no access to Cosmos DB.
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -25,9 +25,6 @@ public sealed record ArtifactRecord(string Path, string Id, JsonObject Data, lon
 
 public sealed class ArtifactStore
 {
-    /// <summary>The server's own client (managed identity, a Data Reader): the change feed only.</summary>
-    public static ArtifactStore Shared { get; } = new(new Lazy<CosmosClient>(() => NewClient(new DefaultAzureCredential())));
-
     /// <summary>The store for this call: always the caller's own token, never the managed identity.</summary>
     public static ArtifactStore For(HttpContext? context, ArtifactViewer viewer)
     {
@@ -92,11 +89,6 @@ public sealed class ArtifactStore
     }
 
     private Container ContainerFor(string path) => _client.Value.GetContainer(Database, ContainerName(path));
-
-    /// <summary>Every container the artifact's documents may be in: the default one and each of ARTIFACT_CONTAINERS.</summary>
-    internal IReadOnlyList<Container> AllContainers() =>
-        new[] { DefaultContainer }.Concat(OwnContainers()).Distinct()
-            .Select(c => _client.Value.GetContainer(Database, c)).ToList();
 
     private static string ItemId(string path) => path.Replace('/', '|');
 

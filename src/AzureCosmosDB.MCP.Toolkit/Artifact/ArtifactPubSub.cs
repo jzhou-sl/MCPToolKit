@@ -1,14 +1,14 @@
 // Live updates through Azure Web PubSub (docs/web-pubsub-plan.md in the platform repository). Pages keep a WebSocket
 // open to Web PubSub, not to this server: on Azure Functions it can't hold one, and holding streams kept it awake.
 // This server is Web PubSub's only other party, and it does two things there:
-//   - issues each page a client URL (GET /events/negotiate, ArtifactEvents.cs) whose token puts it in the instance's
+//   - issues each page a client URL (GET /events/negotiate, ArtifactNegotiate.cs) whose token puts it in the instance's
 //     group and grants no roles, so the page can only receive;
 //   - after every db write (ArtifactDbTools), sends {"collection": "<name>"} to that group, so every open page re-reads
 //     that collection, whichever Function instance made the write. Deletes included.
 // Messages name a collection, never data: pages re-read through db_query, so the artifact's rules still decide.
 //
 // Settings (main.bicep): WEB_PUBSUB_ENDPOINT, WEB_PUBSUB_HUB, WEB_PUBSUB_GROUP. Without WEB_PUBSUB_ENDPOINT this is off,
-// negotiate answers 404 and pages fall back to /events. It authenticates with the server's managed identity
+// negotiate answers 404 and pages get no pushes. It authenticates with the server's managed identity
 // (DefaultAzureCredential, AZURE_CLIENT_ID): the Web PubSub resource has no access keys.
 using Azure.Core;
 using Azure.Identity;
