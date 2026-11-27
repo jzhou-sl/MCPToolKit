@@ -6,7 +6,7 @@
 //   owner     the principal that deployed the instance: ARTIFACT_OWNER_ID (object ID) or ARTIFACT_OWNER_EMAIL
 //   app roles on the MCP server API, for Entra tokens only: Cosmos.Admin → admin, Cosmos.Write → interact,
 //             Cosmos.Read → view
-//   ARTIFACT_COSMOS_ACCESS, policy.json's cosmos.access as JSON: [{"users": [emails or object IDs], "role": "view" |
+//   ARTIFACT_COSMOS_ACCESS, policy.json's access as JSON: [{"users": [emails or object IDs], "role": "view" |
 //             "interact" | "admin", "containers": [...]}]. The highest role of any entry naming them, so the level
 //             says what the Cosmos DB role assignments made from the same list let them do.
 // Otherwise they have no level: the db tools and change events refuse them.
@@ -59,7 +59,7 @@ public sealed record ArtifactViewer(string? Id, string? Level, string? Email = n
     private static bool Same(string? a, string? b) =>
         !string.IsNullOrWhiteSpace(a) && string.Equals(a, b?.Trim(), StringComparison.OrdinalIgnoreCase);
 
-    // The highest role cosmos.access gives them, by email or object ID.
+    // The highest role policy.json's access gives them, by email or object ID.
     private static string? Listed(string? email, string? oid)
     {
         var best = -1;

@@ -1,6 +1,6 @@
 // A caller's own Cosmos DB token: the fallback for callers without an Entra token for the MCP server's API, who can't
 // be served on-behalf-of (CosmosOnBehalfOf.cs). The db tools always call Cosmos DB as the caller, so Cosmos DB's role
-// assignments (per container, from policy.json's cosmos.access) decide what they may read, write and delete; see
+// assignments (per container, from policy.json's access) decide what they may read, write and delete; see
 // docs/cosmos-token-passthrough.md.
 //
 // It breaks the MCP spec's rule that a server only accepts tokens issued for itself, and no deployed page sends one.

@@ -1,7 +1,7 @@
 // On-behalf-of (docs/app-registration-plan.md): a caller who signs in with Entra (Claude Code, Claude, the local host)
 // reaches Cosmos DB as themselves with nothing pasted. Their bearer token is for the MCP server's app registration
 // (AzureAd__ClientId); the server exchanges it at Entra for a Cosmos DB token for the same person, so Cosmos DB's role
-// assignments (per container, from policy.json's cosmos.access) decide.
+// assignments (per container, from policy.json's access) decide.
 //
 // On whenever the registration's settings are there. Callers without an Entra token (tickets) can still send their
 // own Cosmos DB token (CosmosTokenPassthrough.cs); for an Entra caller this wins over that.

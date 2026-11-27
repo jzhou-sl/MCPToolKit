@@ -1,7 +1,7 @@
 // The artifact's documents in Cosmos DB (NoSQL API).
 //
 // Database ARTIFACT_DATABASE (default "artifact"). A top-level collection named in ARTIFACT_CONTAINERS (a JSON list,
-// from policy.json's cosmos.containers) has a container of its own, so Cosmos DB role assignments can be scoped to it;
+// from policy.json's containers) has a container of its own, so Cosmos DB role assignments can be scoped to it;
 // its nested collections (ideas/i1/comments) live there too. Every other collection is in ARTIFACT_CONTAINER (default
 // "docs"). Partition key /collection: every document of one collection shares a partition, so collection scans are
 // single-partition. Item ids are the document path with "/" replaced by "|" (Cosmos ids can't contain "/"; "|" isn't

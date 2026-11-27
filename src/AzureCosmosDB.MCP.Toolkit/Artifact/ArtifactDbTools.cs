@@ -1,10 +1,10 @@
 // The artifact database as MCP tools, for the artifact's page (window.claude's db) and for agents. Each call reaches
 // Cosmos DB as the caller (ArtifactStore.For), with a token got on their behalf for Entra callers (CosmosOnBehalfOf.cs)
-// or their own (CosmosTokenPassthrough.cs), so Cosmos DB's role assignments, from policy.json's cosmos.access, alone
+// or their own (CosmosTokenPassthrough.cs), so Cosmos DB's role assignments, from policy.json's access, alone
 // decide what they may do. There are no per-document rules: those roles stop at the container.
 //
 // A caller who isn't signed in fails with unauthenticated, and one with no level (not the owner, not in
-// cosmos.access; ArtifactViewer) with permission_denied, before Cosmos DB is asked. What Cosmos DB refuses fails with
+// policy.json's access; ArtifactViewer) with permission_denied, before Cosmos DB is asked. What Cosmos DB refuses fails with
 // permission_denied; a missing, expired or someone else's token, or missing consent for on-behalf-of, with
 // unauthenticated.
 //

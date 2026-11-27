@@ -116,7 +116,7 @@ public class ArtifactViewerTests
             var jane = new ClaimsPrincipal(new ClaimsIdentity([new Claim("oid", "u1"), new Claim("preferred_username", "jane@example.com")], "Bearer"));
             ArtifactViewer.From(jane).Level.Should().Be("interact");
             ArtifactViewer.From(User("u2")).Level.Should().Be("view");                  // by object ID
-            ArtifactViewer.From(User("u3")).Level.Should().BeNull();                    // not a cosmos.access role
+            ArtifactViewer.From(User("u3")).Level.Should().BeNull();                    // not in policy.json's access
             ArtifactViewer.From(User("u4")).Level.Should().BeNull();                    // not listed
             ArtifactViewer.From(User("u4", "Cosmos.Read")).Level.Should().Be("view");   // app roles still count
             Environment.SetEnvironmentVariable("ARTIFACT_COSMOS_ACCESS", "not json");

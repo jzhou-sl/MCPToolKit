@@ -8,7 +8,7 @@ namespace AzureCosmosDB.MCP.Toolkit.Artifact;
 public static class ArtifactNegotiateEndpoint
 {
     /// <summary>Who may hear about changes: callers with a level, so the owner and the people in policy.json's
-    /// cosmos.access.</summary>
+    /// access.</summary>
     public static bool MayListen(ArtifactViewer viewer) => viewer.Level is not null;
 
     /// <summary>{"url": "wss://…"}, a Web PubSub client URL for this caller that joins the instance's group and may
