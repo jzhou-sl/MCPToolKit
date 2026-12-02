@@ -362,6 +362,37 @@ app.Use(async (context, next) =>
             logger.LogInformation("Content-Type: {ContentType}", context.Request.Headers["Content-Type"].ToString());
         if (context.Request.Headers.ContainsKey("Accept"))
             logger.LogInformation("Accept: {Accept}", context.Request.Headers["Accept"].ToString());
+// TEMPORARY (network isolation test, remove after): can this host reach another Cosmos DB account, and read it as the
+// caller? Fixed target, no input. Needs the caller's Entra bearer: the data read exchanges it on-behalf-of (the same
+// credential the db tools use), so the caller needs a Cosmos DB role on the test account.
+static async Task<IResult> EgressTest(HttpContext context)
+{
+    var target = "https://cosmos-isolation-test-53ffd7.documents.azure.com:443/";
+    var step = "bearer";
+    try
+    {
+        if (AzureCosmosDB.MCP.Toolkit.Artifact.CosmosOnBehalfOf.EntraBearer(context) is not { } bearer)
+            return Results.Json(new { target, reached = false, error = "no Entra bearer on the request" }, statusCode: 401);
+        step = "network";
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+        var status = (int)(await http.GetAsync(target)).StatusCode;
+        step = "obo-read";
+        using var client = new Microsoft.Azure.Cosmos.CosmosClient(target,
+            AzureCosmosDB.MCP.Toolkit.Artifact.CosmosOnBehalfOf.CredentialFor(bearer.Token),
+            new Microsoft.Azure.Cosmos.CosmosClientOptions { ConnectionMode = Microsoft.Azure.Cosmos.ConnectionMode.Gateway, RequestTimeout = TimeSpan.FromSeconds(20) });
+        var it = client.GetContainer("testdb", "items").GetItemQueryIterator<Newtonsoft.Json.Linq.JObject>("SELECT * FROM c");
+        var items = new List<Newtonsoft.Json.Linq.JObject>();
+        while (it.HasMoreResults) items.AddRange(await it.ReadNextAsync());
+        return Results.Content(Newtonsoft.Json.JsonConvert.SerializeObject(new { target, reached = true, status, readAs = "caller (on-behalf-of)", items }), "application/json");
+    }
+    catch (Exception e)
+    {
+        var chain = new List<string>();
+        for (var x = e; x is not null; x = x.InnerException) chain.Add(x.GetType().Name + ": " + x.Message);
+        return Results.Content(Newtonsoft.Json.JsonConvert.SerializeObject(new { target, reached = step != "network", failedAt = step, error = chain }), "application/json");
+    }
+}
+
         if (context.Request.Headers.ContainsKey("Referer"))
             logger.LogInformation("Referer: {Referer}", context.Request.Headers["Referer"].ToString());
         
@@ -386,12 +417,14 @@ app.UseRouting();
 
 // Then authentication and authorization middleware (MUST be after UseRouting and before MapControllers)
 app.UseAuthentication();
+    app.MapGet("/tmp-egress-test", (Delegate)EgressTest).RequireAuthorization();
 app.UseAuthorization();
 
 // Development mode logging
 if (isDevelopment || devBypassAuth)
 {
     app.Logger.LogInformation("Running in development mode with authentication bypass");
+    app.MapGet("/tmp-egress-test", (Delegate)EgressTest);
 }
 
 // Map controllers last
