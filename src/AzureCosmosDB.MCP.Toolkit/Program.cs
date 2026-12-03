@@ -362,6 +362,15 @@ app.Use(async (context, next) =>
             logger.LogInformation("Content-Type: {ContentType}", context.Request.Headers["Content-Type"].ToString());
         if (context.Request.Headers.ContainsKey("Accept"))
             logger.LogInformation("Accept: {Accept}", context.Request.Headers["Accept"].ToString());
+        if (context.Request.Headers.ContainsKey("Referer"))
+            logger.LogInformation("Referer: {Referer}", context.Request.Headers["Referer"].ToString());
+        
+        logger.LogInformation("=== END MCP REQUEST ===");
+    }
+    
+    await next();
+});
+
 // TEMPORARY (network isolation test, remove after): can this host reach another Cosmos DB account, and read it as the
 // caller? Fixed target, no input. Needs the caller's Entra bearer: the data read exchanges it on-behalf-of (the same
 // credential the db tools use), so the caller needs a Cosmos DB role on the test account.
@@ -392,15 +401,6 @@ static async Task<IResult> EgressTest(HttpContext context)
         return Results.Content(Newtonsoft.Json.JsonConvert.SerializeObject(new { target, reached = step != "network", failedAt = step, error = chain }), "application/json");
     }
 }
-
-        if (context.Request.Headers.ContainsKey("Referer"))
-            logger.LogInformation("Referer: {Referer}", context.Request.Headers["Referer"].ToString());
-        
-        logger.LogInformation("=== END MCP REQUEST ===");
-    }
-    
-    await next();
-});
 
 // Configure forwarded headers
 app.UseForwardedHeaders();
